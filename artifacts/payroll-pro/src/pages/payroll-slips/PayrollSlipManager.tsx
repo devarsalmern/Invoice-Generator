@@ -92,12 +92,12 @@ const blank = (): PayrollSlip => ({
   earningsName: "Permanent Ordinary Hours",
   earningsNote: "",
   ytdEarnings: "0",
-  taxName: "PAYG",
+  taxName: "",
   payg: "0",
   ytdPayg: "0",
-  superFund: "AustralianSuper",
-  superName: "SG",
-  superType: "Super Guarantee",
+  superFund: "",
+  superName: "",
+  superType: "",
   superMemberNumber: "",
   superAmount: "0",
   ytdSuper: "0",
@@ -107,8 +107,7 @@ const blank = (): PayrollSlip => ({
 
 function SlipPreview({ slip }: { slip: PayrollSlip }) {
   const gross = number(slip.payRate) * number(slip.hours);
-  const net = gross - number(slip.payg);
-  const showTaxRow = slip.taxName.trim().toLowerCase() !== "super tax";
+  const net = gross;
   const row =
     "grid grid-cols-[minmax(190px,1fr)_88px_88px_105px_115px] gap-2 items-center";
   const verifyUrl = slip.verificationToken
@@ -225,19 +224,6 @@ function SlipPreview({ slip }: { slip: PayrollSlip }) {
           </p>
         )}
         <Total values={[money(gross), money(slip.ytdEarnings)]} />
-        {showTaxRow && (
-          <>
-            <h3 className="font-bold text-base mt-3">Taxes</h3>
-            <div className={`${row} py-2.5 border-b border-slate-100`}>
-              <span>{slip.taxName}</span>
-              <span />
-              <span />
-              <span className="text-right tabular-nums">{money(slip.payg)}</span>
-              <span className="text-right tabular-nums">{money(slip.ytdPayg)}</span>
-            </div>
-            <Total values={[money(slip.payg), money(slip.ytdPayg)]} />
-          </>
-        )}
       </Section>
 
       <section className="mt-5">
@@ -363,15 +349,8 @@ export default function PayrollSlipManager() {
       employeeAddress: (e as any)?.address || "",
       payRate: (e as any)?.hourlyRate?.toString() || old.payRate,
       bankAccount: e?.bankAccount || "",
-      // copy common YTD / tax / super fields from the most recent saved slip when available
+      // Carry forward year-to-date earnings from the employee's latest slip.
       ytdEarnings: latestSlip?.ytdEarnings ?? old.ytdEarnings,
-      ytdPayg: latestSlip?.ytdPayg ?? old.ytdPayg,
-      ytdSuper: latestSlip?.ytdSuper ?? old.ytdSuper,
-      superFund: latestSlip?.superFund ?? old.superFund,
-      superName: latestSlip?.superName ?? old.superName,
-      superMemberNumber: latestSlip?.superMemberNumber ?? old.superMemberNumber,
-      superAmount: latestSlip?.superAmount ?? old.superAmount,
-      taxName: latestSlip?.taxName ?? old.taxName,
       paymentMethod: latestSlip?.paymentMethod ?? old.paymentMethod,
     }));
   };
@@ -384,7 +363,19 @@ export default function PayrollSlipManager() {
       return;
     }
     try {
-      const { id, verificationToken, ...payload } = editing;
+      const { id, verificationToken, ...slipData } = editing;
+      const payload = {
+        ...slipData,
+        taxName: "",
+        payg: "0",
+        ytdPayg: "0",
+        superFund: "",
+        superName: "",
+        superType: "",
+        superMemberNumber: "",
+        superAmount: "0",
+        ytdSuper: "0",
+      };
       const saved = await payrollSlipFetch<PayrollSlip>(
         id ? `/employee-pay-slips/${id}` : "/employee-pay-slips",
         { method: id ? "PATCH" : "POST", body: JSON.stringify(payload) },
@@ -635,59 +626,6 @@ export default function PayrollSlipManager() {
                 label="Notes"
                 value={editing.earningsNote}
                 set={(v) => set("earningsNote", v)}
-              />
-            </FieldGroup>
-            <FieldGroup title="Tax & super">
-              <div className="grid grid-cols-2 gap-3">
-                <Text
-                  label="Tax label"
-                  value={editing.taxName}
-                  set={(v) => set("taxName", v)}
-                />
-                <Text
-                  label="Tax this pay"
-                  value={editing.payg}
-                  set={(v) => set("payg", v)}
-                  type="number"
-                />
-                <Text
-                  label="YTD tax"
-                  value={editing.ytdPayg}
-                  set={(v) => set("ytdPayg", v)}
-                  type="number"
-                />
-                <Text
-                  label="Super fund"
-                  value={editing.superFund}
-                  set={(v) => set("superFund", v)}
-                />
-                <Text
-                  label="Super label"
-                  value={editing.superName}
-                  set={(v) => set("superName", v)}
-                />
-                <Text
-                  label="Member number"
-                  value={editing.superMemberNumber}
-                  set={(v) => set("superMemberNumber", v)}
-                />
-                <Text
-                  label="Super this pay"
-                  value={editing.superAmount}
-                  set={(v) => set("superAmount", v)}
-                  type="number"
-                />
-                <Text
-                  label="YTD super"
-                  value={editing.ytdSuper}
-                  set={(v) => set("ytdSuper", v)}
-                  type="number"
-                />
-              </div>
-              <Text
-                label="Contribution type"
-                value={editing.superType}
-                set={(v) => set("superType", v)}
               />
             </FieldGroup>
             <FieldGroup title="Bank payment">
