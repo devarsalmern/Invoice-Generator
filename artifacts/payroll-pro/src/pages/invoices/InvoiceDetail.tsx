@@ -267,7 +267,7 @@ export default function InvoiceDetail() {
               <h2 className="text-3xl font-bold tracking-tight text-primary uppercase">INVOICE</h2>
               <div className="mt-8 space-y-1 text-sm">
                 <h3 className="font-bold text-lg text-foreground">{company?.name || "Company Name"}</h3>
-                <p className="text-muted-foreground whitespace-pre-wrap">{company?.address}</p>
+                <p className="text-muted-foreground whitespace-pre-wrap">6 Modillion street, Woodridge QLD 4114</p>
                 {company?.registrationNumber && <p className="text-muted-foreground">Reg: {company.registrationNumber}</p>}
                 {company?.taxNumber && <p className="text-muted-foreground">Tax ID: {company.taxNumber}</p>}
               </div>
