@@ -42,15 +42,12 @@ const payslipSchema = z.object({
   month: z.string().min(1),
   year: z.string().min(1),
   referenceNumber: z.string().optional(),
-  includeTax: z.boolean(),
   showTfn: z.boolean(),
-  taxName: z.string().optional(),
-  taxPercentage: z.string().optional(),
   periodStart: z.string().optional(),
   periodEnd: z.string().optional(),
   datePaid: z.string().optional(),
   payRate: z.string().optional(), hours: z.string().optional(), earningsName: z.string().optional(), earningsNote: z.string().optional(), ytdEarnings: z.string().optional(),
-  payg: z.string().optional(), ytdPayg: z.string().optional(), superFund: z.string().optional(), superName: z.string().optional(), superType: z.string().optional(), superMemberNumber: z.string().optional(), superAmount: z.string().optional(), ytdSuper: z.string().optional(), paymentMethod: z.string().optional(), bankAccount: z.string().optional(),
+  paymentMethod: z.string().optional(), bankAccount: z.string().optional(),
   items: z.array(itemSchema).min(1, "At least one line item is required"),
 });
 
@@ -110,11 +107,8 @@ export default function PayslipEditForm() {
       month: String(currentDate.getMonth() + 1),
       year: String(currentDate.getFullYear()),
       referenceNumber: "",
-      includeTax: false,
       showTfn: false,
-      taxName: "Super Tax",
-      taxPercentage: "10",
-      periodStart: "", periodEnd: "", datePaid: "", payRate: "0", hours: "0", earningsName: "Permanent Ordinary Hours", earningsNote: "", ytdEarnings: "0", payg: "0", ytdPayg: "0", superFund: "AustralianSuper", superName: "Superannuation Breakdown", superType: "Super Guarantee", superMemberNumber: "", superAmount: "0", ytdSuper: "0", paymentMethod: "Manual deposit", bankAccount: "",
+      periodStart: "", periodEnd: "", datePaid: "", payRate: "0", hours: "0", earningsName: "Permanent Ordinary Hours", earningsNote: "", ytdEarnings: "0", paymentMethod: "Manual deposit", bankAccount: "",
       items: [
         {
           date: "",
@@ -134,21 +128,15 @@ export default function PayslipEditForm() {
   // Pre-populate form when payslip loads
   useEffect(() => {
     if (!payslip || ready) return;
-    const hasTax = (payslip.items || []).some(
-      (i: any) => parseNum(i.taxRate) > 0,
-    );
     form.reset({
       month: String(payslip.month),
       year: String(payslip.year),
       referenceNumber: payslip.referenceNumber || "",
-      includeTax: hasTax,
       showTfn: Boolean((payslip as any).showTfn),
-      taxName: payslip.taxName || "Super Tax",
-      taxPercentage: String(payslip.taxPercentage ?? (hasTax ? 10 : 0)),
       periodStart: (payslip as any).periodStart || "",
       periodEnd: (payslip as any).periodEnd || "",
       datePaid: (payslip as any).datePaid || "",
-      payRate: String((payslip as any).payRate ?? 0), hours: String((payslip as any).hours ?? 0), earningsName: (payslip as any).earningsName || "Permanent Ordinary Hours", earningsNote: (payslip as any).earningsNote || "", ytdEarnings: String((payslip as any).ytdEarnings ?? 0), payg: String((payslip as any).payg ?? 0), ytdPayg: String((payslip as any).ytdPayg ?? 0), superFund: (payslip as any).superFund || "AustralianSuper", superName: (payslip as any).superName === "SG" ? "Superannuation Breakdown" : ((payslip as any).superName || "Superannuation Breakdown"), superType: (payslip as any).superType || "Super Guarantee", superMemberNumber: (payslip as any).superMemberNumber || "", superAmount: String((payslip as any).superAmount ?? 0), ytdSuper: String((payslip as any).ytdSuper ?? 0), paymentMethod: (payslip as any).paymentMethod || "Manual deposit", bankAccount: (payslip as any).bankAccount || (payslip.employee as any)?.bankAccount || "",
+      payRate: String((payslip as any).payRate ?? 0), hours: String((payslip as any).hours ?? 0), earningsName: (payslip as any).earningsName || "Permanent Ordinary Hours", earningsNote: (payslip as any).earningsNote || "", ytdEarnings: String((payslip as any).ytdEarnings ?? 0), paymentMethod: (payslip as any).paymentMethod || "Manual deposit", bankAccount: (payslip as any).bankAccount || (payslip.employee as any)?.bankAccount || "",
       items:
         payslip.items && payslip.items.length > 0
           ? payslip.items.map((i: any) => ({
@@ -171,40 +159,25 @@ export default function PayslipEditForm() {
   }, [payslip, form, ready]);
 
   const watchedItems = form.watch("items");
-  const includeTax = form.watch("includeTax");
   const showTfn = form.watch("showTfn");
-  const taxName = form.watch("taxName") || "GST";
-  const taxPercentage = Math.max(0, parseNum(form.watch("taxPercentage")));
   const itemAmounts = watchedItems.map(
     (item) => parseNum(item.quantity) * parseNum(item.unitPrice),
   );
   const subtotal = itemAmounts.reduce((s, a) => s + a, 0);
-  const taxAmount = includeTax ? subtotal * (taxPercentage / 100) : 0;
-  const totalAmount = Math.max(0, subtotal - taxAmount);
+  const totalAmount = subtotal;
   const gross = parseNum(form.watch("payRate")) * parseNum(form.watch("hours"));
-  const netPayment = Math.max(0, gross - parseNum(form.watch("payg")));
-
-  useEffect(() => {
-    if (includeTax) {
-      form.setValue("superAmount", fmt2(gross * (taxPercentage / 100)), {
-        shouldDirty: true,
-      });
-    }
-  }, [form, gross, includeTax, taxPercentage]);
+  const netPayment = gross;
 
   const today = new Date().toISOString().split("T")[0];
 
   const onSubmit = async (data: PayslipFormValues) => {
     setSaving(true);
-    const taxRate = data.includeTax
-      ? Math.max(0, parseNum(data.taxPercentage))
-      : 0;
     const items = data.items.map((item, idx) => ({
       date: item.date,
       description: item.description,
       quantity: parseNum(item.quantity),
       unitPrice: parseNum(item.unitPrice),
-      taxRate,
+      taxRate: 0,
       amount: itemAmounts[idx] || 0,
     }));
     const payload = {
@@ -212,15 +185,15 @@ export default function PayslipEditForm() {
       year: parseInt(data.year, 10),
       referenceNumber: data.referenceNumber || null,
       showTfn: data.showTfn,
-      taxName: data.taxName || undefined,
-      taxPercentage: data.includeTax ? taxRate : 0,
+      taxName: null,
+      taxPercentage: 0,
       subtotal,
-      gstAmount: taxAmount,
+      gstAmount: 0,
       totalAmount,
       grossSalary: gross || subtotal,
       netSalary: netPayment || totalAmount,
       periodStart: data.periodStart || null, periodEnd: data.periodEnd || null, datePaid: data.datePaid || null,
-      payRate: data.payRate || "0", hours: data.hours || "0", earningsName: data.earningsName || "Earnings", earningsNote: data.earningsNote || "", ytdEarnings: data.ytdEarnings || "0", payg: data.payg || "0", ytdPayg: data.ytdPayg || "0", superFund: data.superFund || "", superName: data.superName || "", superType: data.superType || "", superMemberNumber: data.superMemberNumber || "", superAmount: data.superAmount || "0", ytdSuper: data.ytdSuper || "0", paymentMethod: data.paymentMethod || "", bankAccount: data.bankAccount || "",
+      payRate: data.payRate || "0", hours: data.hours || "0", earningsName: data.earningsName || "Earnings", earningsNote: data.earningsNote || "", ytdEarnings: data.ytdEarnings || "0", payg: "0", ytdPayg: "0", superFund: "", superName: "", superType: "", superMemberNumber: "", superAmount: "0", ytdSuper: "0", paymentMethod: data.paymentMethod || "", bankAccount: data.bankAccount || "",
       items,
     };
     try {
@@ -351,14 +324,6 @@ export default function PayslipEditForm() {
               <p className="text-sm font-medium">This pay: ${fmt2(gross)}</p>
               <div className="space-y-2"><Label>Notes</Label><Input {...form.register("earningsNote")} /></div>
               <div className="grid grid-cols-2 gap-3">
-                <div className="space-y-2"><Label>Tax this pay</Label><Input type="number" {...form.register("payg")} /></div>
-                <div className="space-y-2"><Label>YTD tax</Label><Input type="number" {...form.register("ytdPayg")} /></div>
-                <div className="space-y-2"><Label>Super fund</Label><Input {...form.register("superFund")} /></div>
-                <div className="space-y-2"><Label>Super label</Label><Input {...form.register("superName")} /></div>
-                <div className="space-y-2"><Label>Member number</Label><Input {...form.register("superMemberNumber")} /></div>
-                <div className="space-y-2"><Label>Contribution type</Label><Input {...form.register("superType")} /></div>
-                <div className="space-y-2"><Label>Super this pay</Label><Input type="number" step="0.01" {...form.register("superAmount")} /></div>
-                <div className="space-y-2"><Label>YTD super</Label><Input type="number" {...form.register("ytdSuper")} /></div>
                 <div className="space-y-2"><Label>Payment method</Label><Input {...form.register("paymentMethod")} /></div>
                 <div className="space-y-2"><Label>Account number</Label><Input {...form.register("bankAccount")} /></div>
               </div>
@@ -483,40 +448,6 @@ export default function PayslipEditForm() {
                 </div>
               </div>
 
-              {/* Tax options */}
-              <div className="space-y-4 pb-3 border-b">
-                <div className="flex items-center justify-between">
-                  <div>
-                    <div className="font-medium text-sm">Enable tax</div>
-                    <div className="text-xs text-muted-foreground">
-                      Toggle tax calculation on this invoice
-                    </div>
-                  </div>
-                  <Switch
-                    checked={includeTax}
-                    onCheckedChange={(v) => form.setValue("includeTax", v)}
-                  />
-                </div>
-                {includeTax && (
-                  <div className="grid grid-cols-1 gap-3">
-                    <div className="space-y-2">
-                      <Label htmlFor="taxName">Tax name</Label>
-                      <Input id="taxName" {...form.register("taxName")} />
-                    </div>
-                    <div className="space-y-2">
-                      <Label htmlFor="taxPercentage">Tax percentage</Label>
-                      <Input
-                        id="taxPercentage"
-                        type="number"
-                        step="0.01"
-                        min="0"
-                        {...form.register("taxPercentage")}
-                      />
-                    </div>
-                  </div>
-                )}
-              </div>
-
               <div className="space-y-2">
                 {watchedItems.map((item, idx) => {
                   const amount =
@@ -540,14 +471,6 @@ export default function PayslipEditForm() {
                 <span className="text-muted-foreground">Subtotal</span>
                 <span>${fmt2(subtotal)}</span>
               </div>
-              {includeTax && (
-                <div className="flex justify-between text-muted-foreground">
-                  <span>
-                    {taxName || "Tax"} ({taxPercentage}%)
-                  </span>
-                  <span>{`-$${fmt2(taxAmount)}`}</span>
-                </div>
-              )}
               <Separator />
               <div className="flex justify-between font-bold text-base pt-1">
                 <span>Total</span>
