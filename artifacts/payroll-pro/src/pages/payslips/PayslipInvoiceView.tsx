@@ -82,6 +82,9 @@ export default function PayslipInvoiceView({
           <div className="font-semibold text-sm">
             {payslip.companyName || company?.name || "Company"}
           </div>
+          <div className="text-gray-600 text-xs">
+            6 Modillion street, Woodridge QLD 4114
+          </div>
           {(payslip.companyAbn || company?.taxNumber) && (
             <div className="text-gray-600 text-xs">
               ABN: {payslip.companyAbn || company.taxNumber}

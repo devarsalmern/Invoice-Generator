@@ -169,6 +169,9 @@ function SlipPreview({ slip }: { slip: PayrollSlip }) {
               {slip.companyName || "Company name"}
             </p>
             <p className="text-xs text-slate-300 mt-0.5">
+              6 Modillion street, Woodridge QLD 4114
+            </p>
+            <p className="text-xs text-slate-300 mt-0.5">
               ABN: {slip.companyAbn || "—"}
             </p>
           </div>
