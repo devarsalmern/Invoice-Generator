@@ -108,6 +108,7 @@ const blank = (): PayrollSlip => ({
 function SlipPreview({ slip }: { slip: PayrollSlip }) {
   const gross = number(slip.payRate) * number(slip.hours);
   const net = gross - number(slip.payg);
+  const showTaxRow = slip.taxName.trim().toLowerCase() !== "super tax";
   const row =
     "grid grid-cols-[minmax(190px,1fr)_88px_88px_105px_115px] gap-2 items-center";
   const verifyUrl = slip.verificationToken
@@ -197,10 +198,6 @@ function SlipPreview({ slip }: { slip: PayrollSlip }) {
                 <span className="font-bold">Net payment</span>
                 <b>{money(net)}</b>
               </div>
-              <div className="flex justify-between">
-                <span>Super payment</span>
-                <b>{money(slip.superAmount)}</b>
-              </div>
             </div>
           </div>
         </div>
@@ -228,28 +225,19 @@ function SlipPreview({ slip }: { slip: PayrollSlip }) {
           </p>
         )}
         <Total values={[money(gross), money(slip.ytdEarnings)]} />
-        <h3 className="font-bold text-base mt-3">Taxes</h3>
-        <div className={`${row} py-2.5 border-b border-slate-100`}>
-          <span>{slip.taxName}</span>
-          <span />
-          <span />
-          <span className="text-right tabular-nums">{money(slip.payg)}</span>
-          <span className="text-right tabular-nums">{money(slip.ytdPayg)}</span>
-        </div>
-        <Total values={[money(slip.payg), money(slip.ytdPayg)]} />
-        <h3 className="font-bold text-base mt-3">Superannuation Breakdown</h3>
-        <div className={`${row} py-2.5 border-b border-slate-100`}>
-          <span>{slip.superName}</span>
-          <span />
-          <span />
-          <span className="text-right tabular-nums">
-            {money(slip.superAmount)}
-          </span>
-          <span className="text-right tabular-nums">
-            {money(slip.ytdSuper)}
-          </span>
-        </div>
-        <Total values={[money(slip.superAmount), money(slip.ytdSuper)]} />
+        {showTaxRow && (
+          <>
+            <h3 className="font-bold text-base mt-3">Taxes</h3>
+            <div className={`${row} py-2.5 border-b border-slate-100`}>
+              <span>{slip.taxName}</span>
+              <span />
+              <span />
+              <span className="text-right tabular-nums">{money(slip.payg)}</span>
+              <span className="text-right tabular-nums">{money(slip.ytdPayg)}</span>
+            </div>
+            <Total values={[money(slip.payg), money(slip.ytdPayg)]} />
+          </>
+        )}
       </Section>
 
       <section className="mt-5">
@@ -265,21 +253,6 @@ function SlipPreview({ slip }: { slip: PayrollSlip }) {
           </span>
           <span>{maskAccount(slip.bankAccount)}</span>
           <span className="text-right">{money(net)}</span>
-        </div>
-      </section>
-      <section className="mt-4">
-        <div className="grid grid-cols-[minmax(210px,1fr)_260px_120px] gap-3 bg-slate-50 border-b px-2 py-1 font-bold text-base">
-          <span>Super Contributions</span>
-          <span>Member Number</span>
-          <span className="text-right">This Pay</span>
-        </div>
-        <div className="grid grid-cols-[minmax(210px,1fr)_260px_120px] gap-3 px-2 py-2">
-          <span>
-            {slip.superFund}
-            <small className="block text-slate-600">{slip.superType}</small>
-          </span>
-          <span>{maskAccount(slip.superMemberNumber)}</span>
-          <span className="text-right">{money(slip.superAmount)}</span>
         </div>
       </section>
     </article>

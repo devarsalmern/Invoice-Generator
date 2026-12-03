@@ -60,6 +60,7 @@ export default function PayslipInvoiceView({
   const gross = payRate * hours || toNumber(payslip.grossSalary) || subtotal;
   const payg = toNumber(payslip.payg);
   const net = Math.max(0, gross - payg) || toNumber(payslip.netSalary) || totalAmount;
+  const showTaxRow = String(payslip.taxName || "PAYG").trim().toLowerCase() !== "super tax";
   const employeeName = payslip.employeeName || (emp ? `${emp.firstName} ${emp.lastName}` : "Employee");
   const employeeAddress = payslip.employeeAddress || emp?.address;
   const verifyUrl = payslip.verificationToken
@@ -153,13 +154,11 @@ export default function PayslipInvoiceView({
         </div>
         <PayrollRow label={payslip.earningsName || "Permanent Ordinary Hours"} hours={hours} rate={payRate} current={gross} ytd={toNumber(payslip.ytdEarnings)} />
         {payslip.earningsNote && <p className="px-3 py-2 text-xs text-gray-600">Notes: {payslip.earningsNote}</p>}
-        <PayrollRow label={payslip.taxName || "PAYG"} current={payg} ytd={toNumber(payslip.ytdPayg)} />
-        <PayrollRow label={payslip.superName === "SG" ? "Superannuation Breakdown" : (payslip.superName || "Superannuation Breakdown")} current={toNumber(payslip.superAmount)} ytd={toNumber(payslip.ytdSuper)} />
+        {showTaxRow && <PayrollRow label={payslip.taxName || "PAYG"} current={payg} ytd={toNumber(payslip.ytdPayg)} />}
       </section>
 
-      <section className="grid grid-cols-1 sm:grid-cols-2 gap-4 mb-6 text-sm">
+      <section className="grid grid-cols-1 gap-4 mb-6 text-sm">
         <div className="border p-3"><b>Bank payment</b><p className="mt-1">{payslip.paymentMethod || "Manual deposit"}</p><p className="text-gray-600">Account: {maskAccount(payslip.bankAccount || emp?.bankAccount)}</p><p className="font-semibold mt-2">Net payment: {fmtAud(net)}</p></div>
-        <div className="border p-3"><b>Super contribution</b><p className="mt-1">{payslip.superFund || "AustralianSuper"}</p><p className="text-gray-600">{payslip.superType || "Super Guarantee"} · {maskAccount(payslip.superMemberNumber)}</p><p className="font-semibold mt-2">This pay: {fmtAud(payslip.superAmount)}</p></div>
       </section>
 
       {/* Line items table */}
