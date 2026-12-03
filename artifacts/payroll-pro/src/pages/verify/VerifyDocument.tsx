@@ -176,7 +176,7 @@ export default function VerifyDocument() {
 
         {/* Tax Invoice */}
         <div className="bg-white rounded-xl shadow overflow-hidden">
-          <PayslipInvoiceView payslip={payslip} company={company} />
+          <PayslipInvoiceView payslip={payslip} company={company} showPayg={false} />
         </div>
 
         {/* History section */}

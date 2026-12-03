@@ -4,6 +4,7 @@ import { format } from "date-fns";
 interface PayslipInvoiceViewProps {
   payslip: any;
   company: any;
+  showPayg?: boolean;
 }
 
 const toNumber = (value: unknown) => {
@@ -37,6 +38,7 @@ const formatItemDate = (dateStr: string | undefined | null): string => {
 export default function PayslipInvoiceView({
   payslip,
   company,
+  showPayg = true,
 }: PayslipInvoiceViewProps) {
   const emp = payslip.employee;
   const items: any[] = payslip.items || [];
@@ -154,7 +156,7 @@ export default function PayslipInvoiceView({
         </div>
         <PayrollRow label={payslip.earningsName || "Permanent Ordinary Hours"} hours={hours} rate={payRate} current={gross} ytd={toNumber(payslip.ytdEarnings)} />
         {payslip.earningsNote && <p className="px-3 py-2 text-xs text-gray-600">Notes: {payslip.earningsNote}</p>}
-        {showTaxRow && <PayrollRow label={payslip.taxName || "PAYG"} current={payg} ytd={toNumber(payslip.ytdPayg)} />}
+        {showPayg && showTaxRow && <PayrollRow label={payslip.taxName || "PAYG"} current={payg} ytd={toNumber(payslip.ytdPayg)} />}
       </section>
 
       <section className="grid grid-cols-1 gap-4 mb-6 text-sm">
