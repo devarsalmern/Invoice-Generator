@@ -64,7 +64,7 @@ export default function PayslipInvoiceView({
   const net = Math.max(0, gross - payg) || toNumber(payslip.netSalary) || totalAmount;
   const showTaxRow = String(payslip.taxName || "PAYG").trim().toLowerCase() !== "super tax";
   const employeeName = payslip.employeeName || (emp ? `${emp.firstName} ${emp.lastName}` : "Employee");
-  const employeeAddress = payslip.employeeAddress || emp?.address;
+  const employeeAddress = emp?.address || payslip.employeeAddress;
   const verifyUrl = payslip.verificationToken
     ? `${window.location.origin}/verify/${payslip.verificationToken}`
     : null;
