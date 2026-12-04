@@ -33,6 +33,8 @@ export default function PayslipInvoiceTemplate({
   const unitPrice = Number(invoiceItem?.unitPrice) || Number(payslip?.payRate) || 0;
   const amount = Number(invoiceItem?.amount ?? invoice.totalAmount) || 0;
   const sourceReference = payslip?.referenceNumber || payslip?.earningsName || "Services";
+  const companyAddress = company?.address || payslip?.companyAddress;
+  const companyAbn = company?.taxNumber || payslip?.companyAbn;
   const bsb = employee?.bsb;
   const account = payslip?.bankAccount || employee?.bankAccount;
 
@@ -46,8 +48,8 @@ export default function PayslipInvoiceTemplate({
         <div className="mt-12 grid grid-cols-2 gap-6">
           <div className="space-y-1">
             <p><b>TO:</b> {company?.name || "Company"}</p>
-            {company?.address && <p><b>Add-</b> {company.address}</p>}
-            {company?.taxNumber && <p><b>ABN No-</b> {company.taxNumber}</p>}
+            <p><b>Company address:</b> {companyAddress || "—"}</p>
+            <p><b>Company ABN:</b> {companyAbn || "—"}</p>
             <div className="mt-6 space-y-1">
               <p><b>From :</b> {employeeName}</p>
               {(invoice.customerAddress || payslip?.employeeAddress || employee?.address) && (
