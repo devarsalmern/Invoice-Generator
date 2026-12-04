@@ -34,7 +34,9 @@ export default function PayslipInvoiceTemplate({
   const amount = Number(invoiceItem?.amount ?? invoice.totalAmount) || 0;
   const sourceReference = payslip?.referenceNumber || payslip?.earningsName || "Services";
   const companyAddress = company?.address || payslip?.companyAddress;
-  const companyAbn = company?.taxNumber || payslip?.companyAbn;
+  const companyAbn = String(
+    company?.registrationNumber || company?.taxNumber || payslip?.companyAbn || "",
+  ).replace(/^ABN\s*[:#-]?\s*/i, "");
   const bsb = employee?.bsb;
   const account = payslip?.bankAccount || employee?.bankAccount;
 
