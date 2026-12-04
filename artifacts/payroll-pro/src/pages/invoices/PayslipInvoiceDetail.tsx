@@ -64,7 +64,23 @@ export default function PayslipInvoiceDetail() {
 
   return (
     <div className="mx-auto max-w-5xl space-y-6">
-      <style>{`@media print { @page { size: A4; margin: 8mm; } body { background: white !important; } .no-print { display: none !important; } .payslip-invoice-template { max-width: none !important; min-height: 270mm !important; margin: 0 !important; box-shadow: none !important; } }`}</style>
+      <style>{`@media print {
+        @page { size: A4; margin: 8mm; }
+        body { background: white !important; }
+        .no-print { display: none !important; }
+        .payslip-invoice-template,
+        .payslip-invoice-template * { visibility: visible !important; }
+        .payslip-invoice-template {
+          position: absolute !important;
+          left: 0 !important;
+          top: 0 !important;
+          width: 100% !important;
+          max-width: none !important;
+          min-height: 270mm !important;
+          margin: 0 !important;
+          box-shadow: none !important;
+        }
+      }`}</style>
       <div className="no-print flex flex-wrap items-center justify-between gap-3">
         <div className="flex items-center gap-3">
           <Button variant="outline" size="icon" onClick={() => setLocation("/payslip-invoices")} aria-label="Back to payslip invoices">
