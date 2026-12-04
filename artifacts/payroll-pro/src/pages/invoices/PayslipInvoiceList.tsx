@@ -33,7 +33,11 @@ export default function PayslipInvoiceList() {
   });
   const payslipInvoices = (invoices || []).filter((invoice) =>
     isPayslipInvoiceNumber(invoice.invoiceNumber),
-  );
+  ).sort((a, b) => {
+    const numberA = Number(a.invoiceNumber.match(/\d+/)?.[0] || 0);
+    const numberB = Number(b.invoiceNumber.match(/\d+/)?.[0] || 0);
+    return numberA - numberB;
+  });
 
   const syncFromPayslips = async (automatic = false) => {
     if (syncing) return;
