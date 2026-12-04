@@ -14,6 +14,7 @@ import { ArrowLeft, Loader2, Pencil, Printer, Trash2 } from "lucide-react";
 import { AlertDialog, AlertDialogAction, AlertDialogCancel, AlertDialogContent, AlertDialogDescription, AlertDialogFooter, AlertDialogHeader, AlertDialogTitle, AlertDialogTrigger } from "@/components/ui/alert-dialog";
 import { Button } from "@/components/ui/button";
 import { useToast } from "@/hooks/use-toast";
+import { useAuth } from "@/hooks/use-auth";
 import PayslipInvoiceTemplate from "./PayslipInvoiceTemplate";
 import { getSourcePayslipId, isPayslipInvoiceNumber } from "./payslipInvoiceUtils";
 
@@ -23,6 +24,7 @@ export default function PayslipInvoiceDetail() {
   const id = Number(params?.id);
   const queryClient = useQueryClient();
   const { toast } = useToast();
+  const { user } = useAuth();
   const { data: invoice, isLoading, isError } = useGetInvoice(id, {
     query: { enabled: Number.isInteger(id) && id > 0, queryKey: getGetInvoiceQueryKey(id) },
   });
@@ -34,6 +36,20 @@ export default function PayslipInvoiceDetail() {
     query: { enabled: !!invoice?.companyId, queryKey: getGetCompanyQueryKey(invoice?.companyId || 0) },
   });
   const deleteInvoice = useDeleteInvoice();
+
+  const printInvoice = () => {
+    const previousTitle = document.title;
+    const username = user?.name || user?.email?.split("@")[0] || "user";
+    const safeUsername = username.trim().replace(/[^a-zA-Z0-9_-]+/g, "-").replace(/^-|-$/g, "");
+    document.title = `${safeUsername || "user"}-${invoice?.invoiceNumber || "invoice"}`;
+
+    const restoreTitle = () => {
+      document.title = previousTitle;
+      window.removeEventListener("afterprint", restoreTitle);
+    };
+    window.addEventListener("afterprint", restoreTitle, { once: true });
+    window.print();
+  };
 
   const handleDelete = () => {
     deleteInvoice.mutate({ id }, {
@@ -92,7 +108,7 @@ export default function PayslipInvoiceDetail() {
           </div>
         </div>
         <div className="flex items-center gap-2">
-          <Button variant="outline" onClick={() => window.print()}><Printer className="mr-2 h-4 w-4" />Print / Save PDF</Button>
+          <Button variant="outline" onClick={printInvoice}><Printer className="mr-2 h-4 w-4" />Print / Save PDF</Button>
           <Button variant="outline" asChild><Link href={`/payslip-invoices/${id}/edit`}><Pencil className="mr-2 h-4 w-4" />Edit</Link></Button>
           <AlertDialog>
             <AlertDialogTrigger asChild><Button variant="destructive" size="icon" aria-label="Delete invoice"><Trash2 className="h-4 w-4" /></Button></AlertDialogTrigger>
