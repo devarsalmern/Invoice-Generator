@@ -1,12 +1,95 @@
 import { Router, Request, Response } from "express";
 import { db } from "@workspace/db";
-import { invoicesTable, invoiceItemsTable, auditLogsTable } from "@workspace/db";
+import {
+  invoicesTable,
+  invoiceItemsTable,
+  auditLogsTable,
+  payslipsTable,
+  employeesTable,
+} from "@workspace/db";
 import { eq, and, SQL, gte, lte } from "drizzle-orm";
 import { v4 as uuidv4 } from "uuid";
 import { logger } from "../lib/logger";
 import { requireAuth } from "./auth";
 
 const router = Router();
+const payslipInvoiceNumber = (payslipId: number) =>
+  `PSI-${String(payslipId).padStart(5, "0")}`;
+
+// Materialize one editable invoice for every payslip. The payslip ID encoded
+// in the invoice number makes this endpoint safe to call again for new slips.
+router.post("/generate-from-payslips", requireAuth, async (req: Request, res: Response) => {
+  try {
+    const user = (req as any).user;
+    const [payslips, employees, invoices] = await Promise.all([
+      db.select().from(payslipsTable),
+      db.select().from(employeesTable),
+      db.select({ invoiceNumber: invoicesTable.invoiceNumber }).from(invoicesTable),
+    ]);
+    const existingNumbers = new Set(invoices.map((invoice) => invoice.invoiceNumber));
+    const employeesById = new Map<number, (typeof employees)[number]>();
+    for (const employee of employees) employeesById.set(employee.id, employee);
+    const createdIds: number[] = [];
+
+    for (const payslip of payslips) {
+      const invoiceNumber = payslipInvoiceNumber(payslip.id);
+      if (existingNumbers.has(invoiceNumber)) continue;
+
+      const employee = employeesById.get(payslip.employeeId);
+      const employeeName = payslip.employeeName ||
+        (employee ? `${employee.firstName} ${employee.lastName}` : "Employee");
+      const payRate = Number(payslip.payRate) || 0;
+      const hours = Number(payslip.hours) || 0;
+      const amount = payRate * hours || Number(payslip.grossSalary) ||
+        Number(payslip.subtotal) || Number(payslip.totalAmount) || 0;
+      const issueDate = payslip.datePaid || payslip.issueDate ||
+        payslip.dueDate || payslip.createdAt.toISOString().slice(0, 10);
+      const dueDate = payslip.periodEnd || payslip.dueDate || issueDate;
+      const description = [
+        payslip.earningsName || "Services",
+        payslip.earningsNote,
+      ].filter(Boolean).join("\n");
+
+      const [invoice] = await db.insert(invoicesTable).values({
+        companyId: payslip.companyId,
+        invoiceNumber,
+        customerName: employeeName,
+        customerEmail: employee?.email || null,
+        customerAddress: employee?.address || payslip.employeeAddress || null,
+        issueDate,
+        dueDate,
+        subtotal: String(amount),
+        taxAmount: "0",
+        totalAmount: String(amount),
+        status: payslip.datePaid ? "paid" : "draft",
+        verificationToken: uuidv4(),
+      }).returning();
+
+      await db.insert(invoiceItemsTable).values({
+        invoiceId: invoice.id,
+        description,
+        quantity: String(hours || 1),
+        unitPrice: String(payRate || amount),
+        taxRate: "0",
+        amount: String(amount),
+      });
+      await db.insert(auditLogsTable).values({
+        userId: user.id,
+        action: "Generated Payslip Invoice",
+        entity: "invoice",
+        entityId: invoice.id,
+        description: `Invoice ${invoiceNumber} from payslip ${payslip.id}`,
+      });
+      existingNumbers.add(invoiceNumber);
+      createdIds.push(invoice.id);
+    }
+
+    res.json({ createdCount: createdIds.length, invoiceIds: createdIds });
+  } catch (err) {
+    logger.error({ err }, "Generate invoices from payslips error");
+    res.status(500).json({ error: "Could not generate payslip invoices" });
+  }
+});
 
 const fmtItem = (item: any) => ({
   id: item.id,

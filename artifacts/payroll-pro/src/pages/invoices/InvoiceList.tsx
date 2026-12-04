@@ -10,6 +10,7 @@ import { Badge } from "@/components/ui/badge";
 import { Receipt, Plus, Search, Building2, Calendar } from "lucide-react";
 import { Skeleton } from "@/components/ui/skeleton";
 import { format } from "date-fns";
+import { isPayslipInvoiceNumber } from "./payslipInvoiceUtils";
 
 export default function InvoiceList() {
   const [search, setSearch] = useState("");
@@ -30,6 +31,9 @@ export default function InvoiceList() {
   const { data: invoices, isLoading } = useListInvoices(queryParams, {
     query: { queryKey: getListInvoicesQueryKey(queryParams) }
   });
+  const regularInvoices = (invoices || []).filter(
+    (invoice) => !isPayslipInvoiceNumber(invoice.invoiceNumber),
+  );
 
   const formatCurrency = (value: number) => {
     return new Intl.NumberFormat("en-US", {
@@ -133,7 +137,7 @@ export default function InvoiceList() {
                       <TableCell><Skeleton className="h-6 w-16" /></TableCell>
                     </TableRow>
                   ))
-                ) : invoices?.length === 0 ? (
+                ) : regularInvoices.length === 0 ? (
                   <TableRow>
                     <TableCell colSpan={6} className="h-32 text-center">
                       <div className="flex flex-col items-center justify-center text-muted-foreground">
@@ -143,7 +147,7 @@ export default function InvoiceList() {
                     </TableCell>
                   </TableRow>
                 ) : (
-                  invoices?.map((invoice) => {
+                  regularInvoices.map((invoice) => {
                     const company = companies?.find(c => c.id === invoice.companyId);
                     
                     return (

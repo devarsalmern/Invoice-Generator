@@ -1,0 +1,144 @@
+import { useEffect, useState } from "react";
+import type { FormEvent } from "react";
+import { useRoute, useLocation } from "wouter";
+import {
+  getGetInvoiceQueryKey,
+  getListInvoicesQueryKey,
+  useGetInvoice,
+  useUpdateInvoice,
+} from "@workspace/api-client-react";
+import { useQueryClient } from "@tanstack/react-query";
+import { ArrowLeft, Loader2, Save } from "lucide-react";
+import { Button } from "@/components/ui/button";
+import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
+import { Input } from "@/components/ui/input";
+import { Label } from "@/components/ui/label";
+import { Textarea } from "@/components/ui/textarea";
+import { useToast } from "@/hooks/use-toast";
+import { isPayslipInvoiceNumber } from "./payslipInvoiceUtils";
+
+const valueAsDate = (value?: string | null) => value?.slice(0, 10) || "";
+
+export default function PayslipInvoiceEdit() {
+  const [, params] = useRoute("/payslip-invoices/:id/edit");
+  const [, setLocation] = useLocation();
+  const id = Number(params?.id);
+  const queryClient = useQueryClient();
+  const { toast } = useToast();
+  const { data: invoice, isLoading, isError } = useGetInvoice(id, {
+    query: { enabled: Number.isInteger(id) && id > 0, queryKey: getGetInvoiceQueryKey(id) },
+  });
+  const updateInvoice = useUpdateInvoice();
+  const [customerName, setCustomerName] = useState("");
+  const [customerEmail, setCustomerEmail] = useState("");
+  const [customerAddress, setCustomerAddress] = useState("");
+  const [issueDate, setIssueDate] = useState("");
+  const [dueDate, setDueDate] = useState("");
+  const [description, setDescription] = useState("");
+  const [quantity, setQuantity] = useState("1");
+  const [unitPrice, setUnitPrice] = useState("0");
+  const [status, setStatus] = useState("paid");
+
+  useEffect(() => {
+    if (!invoice) return;
+    const item = invoice.items?.[0];
+    setCustomerName(invoice.customerName || "");
+    setCustomerEmail(invoice.customerEmail || "");
+    setCustomerAddress(invoice.customerAddress || "");
+    setIssueDate(valueAsDate(invoice.issueDate));
+    setDueDate(valueAsDate(invoice.dueDate));
+    setDescription(item?.description || "Services");
+    setQuantity(String(item?.quantity ?? 1));
+    setUnitPrice(String(item?.unitPrice ?? 0));
+    setStatus(invoice.status || "draft");
+  }, [invoice]);
+
+  const total = (Number(quantity) || 0) * (Number(unitPrice) || 0);
+
+  const save = (event: FormEvent) => {
+    event.preventDefault();
+    if (!invoice || !isPayslipInvoiceNumber(invoice.invoiceNumber)) return;
+    updateInvoice.mutate({
+      id,
+      data: {
+        customerName,
+        customerEmail,
+        customerAddress,
+        issueDate: new Date(`${issueDate}T12:00:00`).toISOString(),
+        dueDate: new Date(`${dueDate}T12:00:00`).toISOString(),
+        subtotal: total,
+        taxAmount: 0,
+        totalAmount: total,
+        status,
+        items: [{
+          description,
+          quantity: Number(quantity) || 0,
+          unitPrice: Number(unitPrice) || 0,
+          taxRate: 0,
+          amount: total,
+        }],
+      },
+    }, {
+      onSuccess: () => {
+        queryClient.invalidateQueries({ queryKey: getGetInvoiceQueryKey(id) });
+        queryClient.invalidateQueries({ queryKey: getListInvoicesQueryKey() });
+        toast({ title: "Payslip invoice updated" });
+        setLocation(`/payslip-invoices/${id}`);
+      },
+      onError: (error) => toast({
+        variant: "destructive",
+        title: "Could not update payslip invoice",
+        description: error.message,
+      }),
+    });
+  };
+
+  if (isLoading) return <div className="flex h-64 items-center justify-center"><Loader2 className="h-8 w-8 animate-spin text-primary" /></div>;
+  if (isError || !invoice || !isPayslipInvoiceNumber(invoice.invoiceNumber)) {
+    return <div className="py-12 text-center"><h2 className="text-2xl font-bold">Payslip invoice not found</h2><Button className="mt-4" onClick={() => setLocation("/payslip-invoices")}>Back to Payslip Invoices</Button></div>;
+  }
+
+  return (
+    <div className="mx-auto max-w-3xl space-y-6">
+      <div className="flex items-center gap-4">
+        <Button variant="outline" size="icon" onClick={() => setLocation(`/payslip-invoices/${id}`)} aria-label="Back to invoice"><ArrowLeft className="h-4 w-4" /></Button>
+        <div>
+          <h1 className="text-3xl font-bold">Edit {invoice.invoiceNumber}</h1>
+          <p className="mt-1 text-muted-foreground">Invoice number and recipient company stay linked to the source payslip.</p>
+        </div>
+      </div>
+
+      <form onSubmit={save} className="space-y-6">
+        <Card>
+          <CardHeader><CardTitle>Employee and invoice details</CardTitle></CardHeader>
+          <CardContent className="grid gap-4 sm:grid-cols-2">
+            <div className="space-y-2"><Label>Employee name</Label><Input value={customerName} onChange={(event) => setCustomerName(event.target.value)} required /></div>
+            <div className="space-y-2"><Label>Email</Label><Input type="email" value={customerEmail} onChange={(event) => setCustomerEmail(event.target.value)} /></div>
+            <div className="space-y-2"><Label>Invoice date</Label><Input type="date" value={issueDate} onChange={(event) => setIssueDate(event.target.value)} required /></div>
+            <div className="space-y-2"><Label>Due date</Label><Input type="date" value={dueDate} onChange={(event) => setDueDate(event.target.value)} required /></div>
+            <div className="space-y-2 sm:col-span-2"><Label>Employee address</Label><Textarea value={customerAddress} onChange={(event) => setCustomerAddress(event.target.value)} rows={2} /></div>
+            <div className="space-y-2"><Label>Payment status</Label><select className="h-10 w-full rounded-md border border-input bg-background px-3 text-sm" value={status} onChange={(event) => setStatus(event.target.value)}><option value="draft">Draft</option><option value="sent">Sent</option><option value="paid">Paid</option><option value="overdue">Overdue</option></select></div>
+          </CardContent>
+        </Card>
+
+        <Card>
+          <CardHeader><CardTitle>Service</CardTitle></CardHeader>
+          <CardContent className="grid gap-4 sm:grid-cols-3">
+            <div className="space-y-2 sm:col-span-3"><Label>Description</Label><Textarea value={description} onChange={(event) => setDescription(event.target.value)} rows={3} required /></div>
+            <div className="space-y-2"><Label>Hours</Label><Input type="number" min="0" step="0.01" value={quantity} onChange={(event) => setQuantity(event.target.value)} required /></div>
+            <div className="space-y-2"><Label>Rate (AUD)</Label><Input type="number" min="0" step="0.01" value={unitPrice} onChange={(event) => setUnitPrice(event.target.value)} required /></div>
+            <div className="flex items-end pb-2 font-semibold">Total: {new Intl.NumberFormat("en-AU", { style: "currency", currency: "AUD" }).format(total)}</div>
+          </CardContent>
+        </Card>
+
+        <div className="flex justify-end gap-3">
+          <Button type="button" variant="outline" onClick={() => setLocation(`/payslip-invoices/${id}`)}>Cancel</Button>
+          <Button type="submit" disabled={updateInvoice.isPending}>
+            {updateInvoice.isPending ? <Loader2 className="mr-2 h-4 w-4 animate-spin" /> : <Save className="mr-2 h-4 w-4" />}
+            Save invoice
+          </Button>
+        </div>
+      </form>
+    </div>
+  );
+}

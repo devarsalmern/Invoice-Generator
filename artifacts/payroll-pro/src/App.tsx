@@ -30,6 +30,9 @@ import VerifyEmployeePaySlip from "@/pages/payroll-slips/VerifyEmployeePaySlip";
 import InvoiceList from "@/pages/invoices/InvoiceList";
 import InvoiceForm from "@/pages/invoices/InvoiceForm";
 import InvoiceDetail from "@/pages/invoices/InvoiceDetail";
+import PayslipInvoiceList from "@/pages/invoices/PayslipInvoiceList";
+import PayslipInvoiceDetail from "@/pages/invoices/PayslipInvoiceDetail";
+import PayslipInvoiceEdit from "@/pages/invoices/PayslipInvoiceEdit";
 
 import AuditLogsList from "@/pages/audit-logs/AuditLogsList";
 import Settings from "@/pages/settings/Settings";
@@ -115,6 +118,16 @@ function Router() {
       </Route>
       <Route path="/invoices/:id">
         {() => <AppLayout><ProtectedRoute component={InvoiceDetail} /></AppLayout>}
+      </Route>
+
+      <Route path="/payslip-invoices">
+        {() => <AppLayout><ProtectedRoute component={PayslipInvoiceList} /></AppLayout>}
+      </Route>
+      <Route path="/payslip-invoices/:id/edit">
+        {() => <AppLayout><ProtectedRoute component={PayslipInvoiceEdit} /></AppLayout>}
+      </Route>
+      <Route path="/payslip-invoices/:id">
+        {() => <AppLayout><ProtectedRoute component={PayslipInvoiceDetail} /></AppLayout>}
       </Route>
 
       <Route path="/audit-logs">
