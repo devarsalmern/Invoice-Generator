@@ -89,7 +89,6 @@ export default function PayslipInvoiceTemplate({
       <section className="grid grid-cols-2 gap-6 border-b border-gray-300 py-6">
         <div className="space-y-2">
           <p><b>Employee name:</b> {employeeName}</p>
-          <p><b>Employee email:</b> {invoice.customerEmail || employee?.email || "—"}</p>
           {(invoice.customerAddress || payslip?.employeeAddress || employee?.address) && (
             <p className="whitespace-pre-line"><b>Employee address:</b> {invoice.customerAddress || payslip?.employeeAddress || employee?.address}</p>
           )}
