@@ -8,6 +8,7 @@
 import type { InvoiceItemInput } from './invoiceItemInput';
 
 export interface InvoiceUpdate {
+  companyId?: number;
   customerName?: string;
   customerEmail?: string;
   customerAddress?: string;

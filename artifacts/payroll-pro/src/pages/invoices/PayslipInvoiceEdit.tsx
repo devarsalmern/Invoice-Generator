@@ -4,6 +4,8 @@ import { useRoute, useLocation } from "wouter";
 import {
   getGetInvoiceQueryKey,
   getListInvoicesQueryKey,
+  getListCompaniesQueryKey,
+  useListCompanies,
   useGetInvoice,
   useUpdateInvoice,
 } from "@workspace/api-client-react";
@@ -28,8 +30,12 @@ export default function PayslipInvoiceEdit() {
   const { data: invoice, isLoading, isError } = useGetInvoice(id, {
     query: { enabled: Number.isInteger(id) && id > 0, queryKey: getGetInvoiceQueryKey(id) },
   });
+  const { data: companies } = useListCompanies({
+    query: { queryKey: getListCompaniesQueryKey() },
+  });
   const updateInvoice = useUpdateInvoice();
   const [customerName, setCustomerName] = useState("");
+  const [companyId, setCompanyId] = useState("");
   const [customerEmail, setCustomerEmail] = useState("");
   const [customerAddress, setCustomerAddress] = useState("");
   const [issueDate, setIssueDate] = useState("");
@@ -43,6 +49,7 @@ export default function PayslipInvoiceEdit() {
     if (!invoice) return;
     const item = invoice.items?.[0];
     setCustomerName(invoice.customerName || "");
+    setCompanyId(String(invoice.companyId));
     setCustomerEmail(invoice.customerEmail || "");
     setCustomerAddress(invoice.customerAddress || "");
     setIssueDate(valueAsDate(invoice.issueDate));
@@ -61,6 +68,7 @@ export default function PayslipInvoiceEdit() {
     updateInvoice.mutate({
       id,
       data: {
+        companyId: Number(companyId),
         customerName,
         customerEmail,
         customerAddress,
@@ -104,7 +112,7 @@ export default function PayslipInvoiceEdit() {
         <Button variant="outline" size="icon" onClick={() => setLocation(`/payslip-invoices/${id}`)} aria-label="Back to invoice"><ArrowLeft className="h-4 w-4" /></Button>
         <div>
           <h1 className="text-3xl font-bold">Edit {invoice.invoiceNumber}</h1>
-          <p className="mt-1 text-muted-foreground">Invoice number and recipient company stay linked to the source payslip.</p>
+          <p className="mt-1 text-muted-foreground">Choose the company whose business details should appear on this invoice.</p>
         </div>
       </div>
 
@@ -112,6 +120,7 @@ export default function PayslipInvoiceEdit() {
         <Card>
           <CardHeader><CardTitle>Employee and invoice details</CardTitle></CardHeader>
           <CardContent className="grid gap-4 sm:grid-cols-2">
+            <div className="space-y-2 sm:col-span-2"><Label>Company</Label><select className="h-10 w-full rounded-md border border-input bg-background px-3 text-sm" value={companyId} onChange={(event) => setCompanyId(event.target.value)} required><option value="" disabled>Select a company</option>{(companies || []).map((company) => <option key={company.id} value={company.id}>{company.name}</option>)}</select></div>
             <div className="space-y-2"><Label>Employee name</Label><Input value={customerName} onChange={(event) => setCustomerName(event.target.value)} required /></div>
             <div className="space-y-2"><Label>Email</Label><Input type="email" value={customerEmail} onChange={(event) => setCustomerEmail(event.target.value)} /></div>
             <div className="space-y-2"><Label>Invoice date</Label><Input type="date" value={issueDate} onChange={(event) => setIssueDate(event.target.value)} required /></div>

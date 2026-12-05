@@ -227,8 +227,9 @@ router.patch("/:id", requireAuth, async (req: Request, res: Response) => {
   try {
     const user = (req as any).user;
     const id = parseInt(req.params.id);
-    const { customerName, customerEmail, customerAddress, issueDate, dueDate, subtotal, taxAmount, totalAmount, status, items } = req.body;
+    const { companyId, customerName, customerEmail, customerAddress, issueDate, dueDate, subtotal, taxAmount, totalAmount, status, items } = req.body;
     const updates: any = { updatedAt: new Date() };
+    if (companyId !== undefined) updates.companyId = Number(companyId);
     if (customerName !== undefined) updates.customerName = customerName;
     if (customerEmail !== undefined) updates.customerEmail = customerEmail;
     if (customerAddress !== undefined) updates.customerAddress = customerAddress;

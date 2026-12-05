@@ -1220,6 +1220,8 @@ components:
     InvoiceUpdate:
       type: object
       properties:
+        companyId:
+          type: integer
         customerName:
           type: string
         customerEmail:

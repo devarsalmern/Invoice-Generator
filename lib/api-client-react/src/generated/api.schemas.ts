@@ -279,6 +279,7 @@ export interface InvoiceInput {
 }
 
 export interface InvoiceUpdate {
+  companyId?: number;
   customerName?: string;
   customerEmail?: string;
   customerAddress?: string;
