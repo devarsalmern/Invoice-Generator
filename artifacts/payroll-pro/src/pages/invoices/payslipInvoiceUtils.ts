@@ -1,4 +1,5 @@
 export const PAYSLIP_INVOICE_PREFIX = "PSI-";
+export const COMPENSATION_ITEM_PREFIX = "COMPENSATION:";
 
 export const isPayslipInvoiceNumber = (invoiceNumber: string) =>
   invoiceNumber.startsWith(PAYSLIP_INVOICE_PREFIX);

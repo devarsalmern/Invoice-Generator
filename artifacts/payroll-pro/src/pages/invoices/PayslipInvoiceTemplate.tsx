@@ -1,4 +1,5 @@
 import { format, parseISO } from "date-fns";
+import { COMPENSATION_ITEM_PREFIX } from "./payslipInvoiceUtils";
 
 const money = (value: unknown) =>
   new Intl.NumberFormat("en-AU", {
@@ -28,29 +29,46 @@ export default function PayslipInvoiceTemplate({
   const employee = payslip?.employee;
   const employeeName = invoice.customerName || payslip?.employeeName ||
     (employee ? `${employee.firstName} ${employee.lastName}` : "Employee");
-  const invoiceItems = invoice.items?.length
-    ? invoice.items
-    : [{
-      description: payslip?.earningsName || "Ordinary hours",
-      quantity: payslip?.hours,
-      unitPrice: payslip?.payRate,
-      amount: Number(payslip?.payRate || 0) * Number(payslip?.hours || 0),
-    }];
-  const earningTotal = invoiceItems.reduce(
+  const allItems = invoice.items || [];
+  const invoiceItems = allItems.filter((item: any) =>
+    !String(item.description || "").startsWith(COMPENSATION_ITEM_PREFIX),
+  );
+  const compensationItems = allItems.filter((item: any) =>
+    String(item.description || "").startsWith(COMPENSATION_ITEM_PREFIX),
+  );
+  const displayItems = invoiceItems.length ? invoiceItems : [{
+    description: payslip?.earningsName || "Ordinary hours",
+    quantity: payslip?.hours,
+    unitPrice: payslip?.payRate,
+    amount: Number(payslip?.payRate || 0) * Number(payslip?.hours || 0),
+  }];
+  const earningTotal = displayItems.reduce(
     (sum: number, item: any) => sum + (Number(item.amount) || 0),
     0,
   );
-  const organizationNumber = String(company?.registrationNumber || "")
+  const expenseTotal = compensationItems.reduce(
+    (sum: number, item: any) => sum + (Number(item.amount) || 0),
+    0,
+  );
+  const abn = String(company?.registrationNumber || "")
     .replace(/^ABN\s*[:#-]?\s*/i, "") || "—";
-  const netPay = Number(payslip?.netSalary) || Number(invoice.totalAmount) || 0;
-  const compensationItems = [
-    { label: "Ordinary pay", amount: Number(payslip?.basicSalary) || 0 },
-    { label: "Overtime", amount: Number(payslip?.overtime) || 0 },
-    { label: "Bonus", amount: Number(payslip?.bonus) || 0 },
-    { label: "Housing allowance", amount: Number(payslip?.housingAllowance) || 0 },
-    { label: "Transport allowance", amount: Number(payslip?.transportAllowance) || 0 },
-    { label: "Superannuation", amount: Number(payslip?.superAmount) || 0 },
-  ].filter((item) => item.amount !== 0);
+  const netPay = Number(invoice.totalAmount) || Number(payslip?.netSalary) || 0;
+  const jobTitles = ["Exterior painting", "Interior painting", "Painting"];
+  const seedText = String(payslip?.id || invoice.id || invoice.invoiceNumber);
+  let seed = 2166136261;
+  for (let index = 0; index < seedText.length; index += 1) {
+    seed = Math.imul(seed ^ seedText.charCodeAt(index), 16777619) >>> 0;
+  }
+  const jobTitle = jobTitles[seed % jobTitles.length];
+  const location = String(payslip?.referenceNumber || "")
+    .replace(/^Reference\s*:\s*/i, "")
+    .replace(/^Location\s*:\s*/i, "")
+    .trim();
+  const invoiceDescription = [
+    jobTitle,
+    location ? `Location: ${location}` : "",
+    displayItems[0]?.description,
+  ].filter(Boolean).join("\n");
   const bsb = employee?.bsb;
   const account = payslip?.bankAccount || employee?.bankAccount;
 
@@ -62,7 +80,7 @@ export default function PayslipInvoiceTemplate({
       <header className="border-b border-gray-300 pb-6 text-center">
         <h1 className="text-3xl font-bold tracking-wide">INVOICE</h1>
         <p className="mt-3 text-lg font-semibold">{company?.name || "Company"}</p>
-        <p className="text-gray-600">Organization number: {organizationNumber}</p>
+        <p className="text-gray-600">ABN: {abn}</p>
         <p className="whitespace-pre-line text-gray-600">Address: {company?.address || "—"}</p>
       </header>
 
@@ -73,10 +91,9 @@ export default function PayslipInvoiceTemplate({
             <p className="whitespace-pre-line"><b>Employee address:</b> {invoice.customerAddress || payslip?.employeeAddress || employee?.address}</p>
           )}
           {employee?.abn && <p><b>Employee ABN:</b> {employee.abn}</p>}
-          <p><b>Hourly rate:</b> {money(invoiceItems[0]?.unitPrice || payslip?.payRate)}</p>
+          <p><b>Hourly rate:</b> {money(displayItems[0]?.unitPrice || payslip?.payRate)}</p>
         </div>
         <div className="space-y-2 text-right">
-          <p><b>Invoice number:</b> {invoice.invoiceNumber}</p>
           <p><b>Invoice date:</b> {displayDate(invoice.issueDate)}</p>
           <p><b>Pay period:</b> {displayDate(payslip?.periodStart)} to {displayDate(payslip?.periodEnd)}</p>
           <p><b>Pay date:</b> {displayDate(payslip?.datePaid)}</p>
@@ -95,9 +112,9 @@ export default function PayslipInvoiceTemplate({
             </tr>
           </thead>
           <tbody>
-            {invoiceItems.map((item: any, index: number) => (
+            {displayItems.map((item: any, index: number) => (
               <tr key={item.id || index} className="border-b border-gray-200">
-                <td className="whitespace-pre-line p-2">{item.description || "Ordinary hours"}</td>
+                <td className="whitespace-pre-line p-2">{index === 0 ? invoiceDescription : item.description || "Ordinary hours"}</td>
                 <td className="p-2 text-right">{Number(item.quantity || 0).toFixed(2)}</td>
                 <td className="p-2 text-right">{money(item.unitPrice)}</td>
                 <td className="p-2 text-right">{money(item.amount)}</td>
@@ -115,27 +132,21 @@ export default function PayslipInvoiceTemplate({
         <h2 className="mb-2 font-bold">Compensation</h2>
         <table className="w-full border-collapse text-left">
           <thead className="bg-gray-100">
-            <tr>
-              <th className="p-2">Description</th>
-              <th className="p-2 text-right">Total</th>
-            </tr>
+            <tr><th className="p-2">Description</th><th className="p-2 text-right">Total</th></tr>
           </thead>
           <tbody>
-            {compensationItems.length ? compensationItems.map((item) => (
-              <tr key={item.label} className="border-b border-gray-200">
-                <td className="p-2">{item.label}</td>
+            {compensationItems.map((item: any) => (
+              <tr key={item.id || item.description} className="border-b border-gray-200">
+                <td className="p-2">{String(item.description).slice(COMPENSATION_ITEM_PREFIX.length).trim()}</td>
                 <td className="p-2 text-right">{money(item.amount)}</td>
               </tr>
-            )) : (
-              <tr className="border-b border-gray-200">
-                <td className="p-2">Gross pay</td>
-                <td className="p-2 text-right">{money(earningTotal || invoice.subtotal)}</td>
+            ))}
+            {compensationItems.length > 0 && (
+              <tr className="bg-gray-100 font-bold">
+                <td className="p-2">Total compensation</td>
+                <td className="p-2 text-right">{money(expenseTotal)}</td>
               </tr>
             )}
-            <tr className="bg-gray-100 font-bold">
-              <td className="p-2">Total compensation</td>
-              <td className="p-2 text-right">{money(compensationItems.reduce((sum, item) => sum + item.amount, 0) || earningTotal || invoice.subtotal)}</td>
-            </tr>
           </tbody>
         </table>
       </section>
@@ -147,12 +158,6 @@ export default function PayslipInvoiceTemplate({
           <span>Total net pay:</span><span>{money(netPay)}</span>
         </p>
       </section>
-
-      {invoice.status === "paid" && (
-        <div className="pointer-events-none mt-6 text-right">
-          <span className="inline-block -rotate-6 border-4 border-gray-700 px-5 py-1 text-3xl font-black tracking-widest text-gray-700">PAID</span>
-        </div>
-      )}
     </article>
   );
 }

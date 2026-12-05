@@ -10,16 +10,17 @@ import {
   useUpdateInvoice,
 } from "@workspace/api-client-react";
 import { useQueryClient } from "@tanstack/react-query";
-import { ArrowLeft, Loader2, Save } from "lucide-react";
+import { ArrowLeft, Loader2, Plus, Save, Trash2 } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Textarea } from "@/components/ui/textarea";
 import { useToast } from "@/hooks/use-toast";
-import { isPayslipInvoiceNumber } from "./payslipInvoiceUtils";
+import { COMPENSATION_ITEM_PREFIX, isPayslipInvoiceNumber } from "./payslipInvoiceUtils";
 
 const valueAsDate = (value?: string | null) => value?.slice(0, 10) || "";
+type Expense = { description: string; amount: string };
 
 export default function PayslipInvoiceEdit() {
   const [, params] = useRoute("/payslip-invoices/:id/edit");
@@ -43,11 +44,19 @@ export default function PayslipInvoiceEdit() {
   const [description, setDescription] = useState("");
   const [quantity, setQuantity] = useState("1");
   const [unitPrice, setUnitPrice] = useState("0");
+  const [expenses, setExpenses] = useState<Expense[]>([]);
   const [status, setStatus] = useState("paid");
 
   useEffect(() => {
     if (!invoice) return;
-    const item = invoice.items?.[0];
+    const items = invoice.items || [];
+    const item = items.find((line) => !line.description.startsWith(COMPENSATION_ITEM_PREFIX));
+    setExpenses(items
+      .filter((line) => line.description.startsWith(COMPENSATION_ITEM_PREFIX))
+      .map((line) => ({
+        description: line.description.slice(COMPENSATION_ITEM_PREFIX.length).trim(),
+        amount: String(line.amount ?? line.unitPrice ?? 0),
+      })));
     setCustomerName(invoice.customerName || "");
     setCompanyId(String(invoice.companyId));
     setCustomerEmail(invoice.customerEmail || "");
@@ -60,7 +69,9 @@ export default function PayslipInvoiceEdit() {
     setStatus(invoice.status || "draft");
   }, [invoice]);
 
-  const total = (Number(quantity) || 0) * (Number(unitPrice) || 0);
+  const earningsTotal = (Number(quantity) || 0) * (Number(unitPrice) || 0);
+  const expenseTotal = expenses.reduce((sum, expense) => sum + (Number(expense.amount) || 0), 0);
+  const total = earningsTotal + expenseTotal;
 
   const save = (event: FormEvent) => {
     event.preventDefault();
@@ -78,13 +89,27 @@ export default function PayslipInvoiceEdit() {
         taxAmount: 0,
         totalAmount: total,
         status,
-        items: [{
-          description,
-          quantity: Number(quantity) || 0,
-          unitPrice: Number(unitPrice) || 0,
-          taxRate: 0,
-          amount: total,
-        }],
+        items: [
+          {
+            description,
+            quantity: Number(quantity) || 0,
+            unitPrice: Number(unitPrice) || 0,
+            taxRate: 0,
+            amount: earningsTotal,
+          },
+          ...expenses
+            .filter((expense) => expense.description.trim())
+            .map((expense) => {
+              const amount = Number(expense.amount) || 0;
+              return {
+                description: `${COMPENSATION_ITEM_PREFIX} ${expense.description.trim()}`,
+                quantity: 1,
+                unitPrice: amount,
+                taxRate: 0,
+                amount,
+              };
+            }),
+        ],
       },
     }, {
       onSuccess: () => {
@@ -137,6 +162,27 @@ export default function PayslipInvoiceEdit() {
             <div className="space-y-2"><Label>Hours</Label><Input type="number" min="0" step="0.01" value={quantity} onChange={(event) => setQuantity(event.target.value)} required /></div>
             <div className="space-y-2"><Label>Rate (AUD)</Label><Input type="number" min="0" step="0.01" value={unitPrice} onChange={(event) => setUnitPrice(event.target.value)} required /></div>
             <div className="flex items-end pb-2 font-semibold">Total: {new Intl.NumberFormat("en-AU", { style: "currency", currency: "AUD" }).format(total)}</div>
+          </CardContent>
+        </Card>
+
+        <Card>
+          <CardHeader className="flex flex-row items-center justify-between space-y-0">
+            <CardTitle>Compensation / expenses</CardTitle>
+            <Button type="button" variant="outline" size="sm" onClick={() => setExpenses((current) => [...current, { description: "", amount: "0" }])}>
+              <Plus className="mr-2 h-4 w-4" />Add expense
+            </Button>
+          </CardHeader>
+          <CardContent className="space-y-3">
+            {expenses.length === 0 ? (
+              <p className="text-sm text-muted-foreground">No expenses added.</p>
+            ) : expenses.map((expense, index) => (
+              <div key={index} className="grid gap-3 sm:grid-cols-[1fr_180px_auto]">
+                <div className="space-y-2"><Label>Description</Label><Input placeholder="Fuel expense" value={expense.description} onChange={(event) => setExpenses((current) => current.map((item, itemIndex) => itemIndex === index ? { ...item, description: event.target.value } : item))} /></div>
+                <div className="space-y-2"><Label>Amount (AUD)</Label><Input type="number" min="0" step="0.01" value={expense.amount} onChange={(event) => setExpenses((current) => current.map((item, itemIndex) => itemIndex === index ? { ...item, amount: event.target.value } : item))} /></div>
+                <Button type="button" variant="ghost" size="icon" className="self-end" aria-label="Remove expense" onClick={() => setExpenses((current) => current.filter((_, itemIndex) => itemIndex !== index))}><Trash2 className="h-4 w-4" /></Button>
+              </div>
+            ))}
+            <p className="text-right font-semibold">Total including expenses: {new Intl.NumberFormat("en-AU", { style: "currency", currency: "AUD" }).format(total)}</p>
           </CardContent>
         </Card>
 
