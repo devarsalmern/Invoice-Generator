@@ -82,6 +82,7 @@ export default function PayslipInvoiceTemplate({
         <p className="mt-3 text-lg font-semibold">{company?.name || "Company"}</p>
         <p className="text-gray-600">ABN: {abn}</p>
         <p className="whitespace-pre-line text-gray-600">Address: {company?.address || "—"}</p>
+        <p className="text-gray-600">Email: {company?.email || "—"}</p>
       </header>
 
       <section className="grid grid-cols-2 gap-6 border-b border-gray-300 py-6">
@@ -90,6 +91,7 @@ export default function PayslipInvoiceTemplate({
           {(invoice.customerAddress || payslip?.employeeAddress || employee?.address) && (
             <p className="whitespace-pre-line"><b>Employee address:</b> {invoice.customerAddress || payslip?.employeeAddress || employee?.address}</p>
           )}
+          <p><b>Employee phone:</b> {employee?.phone || "—"}</p>
           {employee?.abn && <p><b>Employee ABN:</b> {employee.abn}</p>}
           <p><b>Hourly rate:</b> {money(displayItems[0]?.unitPrice || payslip?.payRate)}</p>
         </div>
