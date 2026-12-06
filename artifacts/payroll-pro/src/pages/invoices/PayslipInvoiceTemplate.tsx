@@ -53,19 +53,11 @@ export default function PayslipInvoiceTemplate({
   const abn = String(company?.registrationNumber || "")
     .replace(/^ABN\s*[:#-]?\s*/i, "") || "—";
   const netPay = Number(invoice.totalAmount) || Number(payslip?.netSalary) || 0;
-  const jobTitles = ["Exterior painting", "Interior painting", "Painting"];
-  const seedText = String(payslip?.id || invoice.id || invoice.invoiceNumber);
-  let seed = 2166136261;
-  for (let index = 0; index < seedText.length; index += 1) {
-    seed = Math.imul(seed ^ seedText.charCodeAt(index), 16777619) >>> 0;
-  }
-  const jobTitle = jobTitles[seed % jobTitles.length];
   const location = String(payslip?.referenceNumber || "")
     .replace(/^Reference\s*:\s*/i, "")
     .replace(/^Location\s*:\s*/i, "")
     .trim();
   const invoiceDescription = [
-    jobTitle,
     location ? `Location: ${location}` : "",
     displayItems[0]?.description,
   ].filter(Boolean).join("\n");
