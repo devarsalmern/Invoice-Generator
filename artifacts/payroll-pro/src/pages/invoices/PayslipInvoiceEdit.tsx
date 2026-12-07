@@ -17,7 +17,7 @@ import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Textarea } from "@/components/ui/textarea";
 import { useToast } from "@/hooks/use-toast";
-import { COMPENSATION_ITEM_PREFIX, isPayslipInvoiceNumber } from "./payslipInvoiceUtils";
+import { cleanInvoiceServiceDescription, COMPENSATION_ITEM_PREFIX, isPayslipInvoiceNumber } from "./payslipInvoiceUtils";
 
 const valueAsDate = (value?: string | null) => value?.slice(0, 10) || "";
 type Expense = { description: string; amount: string };
@@ -63,7 +63,7 @@ export default function PayslipInvoiceEdit() {
     setCustomerAddress(invoice.customerAddress || "");
     setIssueDate(valueAsDate(invoice.issueDate));
     setDueDate(valueAsDate(invoice.dueDate));
-    setDescription(item?.description || "Services");
+    setDescription(cleanInvoiceServiceDescription(item?.description));
     setQuantity(String(item?.quantity ?? 1));
     setUnitPrice(String(item?.unitPrice ?? 0));
     setStatus(invoice.status || "draft");
@@ -91,7 +91,7 @@ export default function PayslipInvoiceEdit() {
         status,
         items: [
           {
-            description,
+            description: cleanInvoiceServiceDescription(description),
             quantity: Number(quantity) || 0,
             unitPrice: Number(unitPrice) || 0,
             taxRate: 0,

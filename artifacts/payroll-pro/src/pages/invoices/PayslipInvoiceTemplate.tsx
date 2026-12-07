@@ -1,5 +1,5 @@
 import { format, parseISO } from "date-fns";
-import { COMPENSATION_ITEM_PREFIX } from "./payslipInvoiceUtils";
+import { cleanInvoiceServiceDescription, COMPENSATION_ITEM_PREFIX } from "./payslipInvoiceUtils";
 
 const money = (value: unknown) =>
   new Intl.NumberFormat("en-AU", {
@@ -15,15 +15,6 @@ function displayDate(value: unknown) {
   } catch {
     return raw;
   }
-}
-
-function cleanServiceDescription(value: unknown) {
-  const cleaned = String(value || "")
-    .replace(/\b(?:exterior|interior)\s+painting\b/gi, "")
-    .replace(/\bpainting\b/gi, "")
-    .replace(/\s+/g, " ")
-    .trim();
-  return cleaned || "Services";
 }
 
 export default function PayslipInvoiceTemplate({
@@ -68,7 +59,7 @@ export default function PayslipInvoiceTemplate({
     .trim();
   const invoiceDescription = [
     location ? `Location: ${location}` : "",
-    cleanServiceDescription(displayItems[0]?.description),
+    cleanInvoiceServiceDescription(displayItems[0]?.description),
   ].filter(Boolean).join("\n");
   const bsb = employee?.bsb;
   const account = payslip?.bankAccount || employee?.bankAccount;
@@ -118,7 +109,7 @@ export default function PayslipInvoiceTemplate({
           <tbody>
             {displayItems.map((item: any, index: number) => (
               <tr key={item.id || index} className="border-b border-gray-200">
-                <td className="whitespace-pre-line p-2">{index === 0 ? invoiceDescription : cleanServiceDescription(item.description)}</td>
+                <td className="whitespace-pre-line p-2">{index === 0 ? invoiceDescription : cleanInvoiceServiceDescription(item.description)}</td>
                 <td className="p-2 text-right">{Number(item.quantity || 0).toFixed(2)}</td>
                 <td className="p-2 text-right">{money(item.unitPrice)}</td>
                 <td className="p-2 text-right">{money(item.amount)}</td>
