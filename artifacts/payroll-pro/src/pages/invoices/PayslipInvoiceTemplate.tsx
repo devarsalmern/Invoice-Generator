@@ -1,5 +1,5 @@
 import { format, parseISO } from "date-fns";
-import { cleanInvoiceServiceDescription, COMPENSATION_ITEM_PREFIX } from "./payslipInvoiceUtils";
+import { getInvoiceServiceDescription, COMPENSATION_ITEM_PREFIX } from "./payslipInvoiceUtils";
 
 const money = (value: unknown) =>
   new Intl.NumberFormat("en-AU", {
@@ -59,7 +59,7 @@ export default function PayslipInvoiceTemplate({
     .trim();
   const invoiceDescription = [
     location ? `Location: ${location}` : "",
-    cleanInvoiceServiceDescription(displayItems[0]?.description),
+    getInvoiceServiceDescription(displayItems[0]?.description),
   ].filter(Boolean).join("\n");
   const bsb = employee?.bsb;
   const account = payslip?.bankAccount || employee?.bankAccount;
@@ -109,7 +109,7 @@ export default function PayslipInvoiceTemplate({
           <tbody>
             {displayItems.map((item: any, index: number) => (
               <tr key={item.id || index} className="border-b border-gray-200">
-                <td className="whitespace-pre-line p-2">{index === 0 ? invoiceDescription : cleanInvoiceServiceDescription(item.description)}</td>
+                <td className="whitespace-pre-line p-2">{index === 0 ? invoiceDescription : getInvoiceServiceDescription(item.description)}</td>
                 <td className="p-2 text-right">{Number(item.quantity || 0).toFixed(2)}</td>
                 <td className="p-2 text-right">{money(item.unitPrice)}</td>
                 <td className="p-2 text-right">{money(item.amount)}</td>
